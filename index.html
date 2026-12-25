@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Una carta para ti</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Lora:ital,wght@0,400;0,500;1,400&family=Playfair+Display:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-cream: #f6f1ea;
+            --env-back: #e6dac8;
+            --env-front: #efe5d6;
+            --env-flap: #e9decb;
+            --env-side: #e1d3be;
+            --env-border: #d5c3aa;
+            --wax-color: #9e3a3a;
+            --wax-dark: #7a2626;
+            --wax-light: #b84a4a;
+            --paper-color: #fffdf9;
+            --ink-color: #3d332c;
+            --ink-light: #6e5f53;
+        }
+
+        body {
+            background-color: var(--bg-cream);
+            background-image: 
+                radial-gradient(#e0d4c3 0.6px, transparent 0.6px),
+                radial-gradient(#e0d4c3 0.6px, var(--bg-cream) 0.6px);
+            background-size: 28px 28px;
+            background-position: 0 0, 14px 14px;
+            font-family: 'Lora', serif;
+            color: var(--ink-color);
+            overflow-x: hidden;
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-script {
+            font-family: 'Dancing Script', cursive;
+        }
+
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .scene {
+            perspective: 1200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        .envelope-wrapper {
+            position: relative;
+            width: min(92vw, 380px);
+            height: min(62vw, 255px);
+            cursor: pointer;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+            user-select: none;
+        }
+
+        .envelope-wrapper:not(.open):hover {
+            transform: translateY(-6px) scale(1.01);
+        }
+
+        .envelope-wrapper.open {
+            cursor: default;
+            transform: translateY(150px) scale(0.95);
+        }
+
+        @media (max-width: 640px) {
+            .envelope-wrapper.open {
+                transform: translateY(170px) scale(0.92);
+            }
+        }
+
+        .envelope-shadow {
+            position: absolute;
+            bottom: -18px;
+            left: 5%;
+            width: 90%;
+            height: 22px;
+            background: radial-gradient(ellipse at center, rgba(61, 51, 44, 0.22) 0%, transparent 72%);
+            border-radius: 50%;
+            transition: all 0.6s ease;
+            z-index: 0;
+        }
+
+        .envelope-wrapper.open .envelope-shadow {
+            opacity: 0.4;
+            transform: scale(0.85);
+        }
+
+        .envelope-back {
+            position: absolute;
+            inset: 0;
+            background-color: var(--env-back);
+            border-radius: 6px;
+            box-shadow: inset 0 0 25px rgba(130, 108, 82, 0.18);
+            border: 1px solid var(--env-border);
+            z-index: 1;
+        }
+
+        .letter {
+            position: absolute;
+            left: 5%;
+            right: 5%;
+            bottom: 8px;
+            height: 92%;
+            background-color: var(--paper-color);
+            background-image: linear-gradient(to bottom, rgba(255,255,255,0.9), rgba(250, 245, 237, 0.95));
+            border-radius: 4px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            border: 1px solid #ebe3d7;
+            padding: 1.75rem 1.5rem;
+            z-index: 2;
+            overflow: hidden;
+            transition: 
+                transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.35s,
+                height 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.75s,
+                box-shadow 0.6s ease 0.5s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .envelope-wrapper.open .letter {
+            transform: translateY(-195px);
+            height: min(68vh, 460px);
+            width: min(92vw, 440px);
+            left: 50%;
+            margin-left: calc(min(92vw, 440px) / -2);
+            box-shadow: 0 20px 50px rgba(61, 51, 44, 0.18);
+            z-index: 5;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 640px) {
+            .envelope-wrapper.open .letter {
+                transform: translateY(-215px);
+                height: min(64vh, 430px);
+                padding: 1.5rem 1.25rem;
+            }
+        }
+
+        .letter::-webkit-scrollbar {
+            width: 5px;
+        }
+        .letter::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .letter::-webkit-scrollbar-thumb {
+            background: #dfd3c3;
+            border-radius: 10px;
+        }
+
+        .letter-content {
+            opacity: 0;
+            transform: translateY(12px);
+            transition: opacity 0.6s ease 0.9s, transform 0.6s ease 0.9s;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .envelope-wrapper.open .letter-content {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .envelope-front {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .flap-left {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, var(--env-side) 0%, var(--env-front) 100%);
+            clip-path: polygon(0 0, 52% 52%, 0 100%);
+            filter: drop-shadow(1px 0 2px rgba(0,0,0,0.06));
+        }
+
+        .flap-right {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(225deg, var(--env-side) 0%, var(--env-front) 100%);
+            clip-path: polygon(100% 0, 48% 52%, 100% 100%);
+            filter: drop-shadow(-1px 0 2px rgba(0,0,0,0.06));
+        }
+
+        .flap-bottom {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(0deg, #eadfce 0%, var(--env-front) 100%);
+            clip-path: polygon(0 100%, 50% 45%, 100% 100%);
+            border-bottom: 1px solid var(--env-border);
+            filter: drop-shadow(0 -2px 3px rgba(0,0,0,0.05));
+        }
+
+        .flap-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60%;
+            background: linear-gradient(180deg, #dfd0ba 0%, var(--env-flap) 100%);
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+            transform-origin: top center;
+            transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1), z-index 0s linear 0.3s;
+            z-index: 4;
+            filter: drop-shadow(0 3px 4px rgba(61, 51, 44, 0.14));
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
+        }
+
+        .envelope-wrapper.open .flap-top {
+            transform: rotateX(180deg);
+            z-index: 1;
+            transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1), z-index 0s linear 0.25s;
+        }
+
+        .wax-seal {
+            position: absolute;
+            top: 56%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 58px;
+            height: 58px;
+            background: radial-gradient(circle at 35% 35%, var(--wax-light) 0%, var(--wax-color) 60%, var(--wax-dark) 100%);
+            border-radius: 50%;
+            z-index: 6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 
+                0 4px 10px rgba(61, 20, 20, 0.35),
+                inset 0 2px 4px rgba(255, 255, 255, 0.22),
+                inset 0 -3px 6px rgba(0, 0, 0, 0.28);
+            border: 2px solid rgba(122, 38, 38, 0.6);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
+            cursor: pointer;
+        }
+
+        .wax-seal::before {
+            content: '';
+            position: absolute;
+            inset: 5px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(255, 220, 220, 0.28);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
+        }
+
+        .envelope-wrapper:not(.open):hover .wax-seal {
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .envelope-wrapper.open .wax-seal {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.5);
+            pointer-events: none;
+        }
+
+        .envelope-label {
+            position: absolute;
+            bottom: 18px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            z-index: 4;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        .envelope-wrapper.open .envelope-label {
+            opacity: 0;
+        }
+
+        .hint-text {
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        .hint-hidden {
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+        }
+
+        .close-btn-container {
+            transition: opacity 0.5s ease 0.8s, transform 0.5s ease 0.8s;
+        }
+        .close-btn-hidden {
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+        }
+
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 50;
+            animation: floatUp linear forwards;
+            opacity: 0;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 0;
+                transform: translateY(0) scale(0.6) rotate(0deg);
+            }
+            15% {
+                opacity: 0.85;
+            }
+            85% {
+                opacity: 0.6;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-220px) scale(1.15) rotate(25deg);
+            }
+        }
+
+        @keyframes softPulse {
+            0%, 100% { box-shadow: 0 4px 10px rgba(61, 20, 20, 0.35), 0 0 0 0 rgba(158, 58, 58, 0.35); }
+            50% { box-shadow: 0 4px 14px rgba(61, 20, 20, 0.4), 0 0 0 10px rgba(158, 58, 58, 0); }
+        }
+        .envelope-wrapper:not(.open) .wax-seal {
+            animation: softPulse 2.8s infinite;
+        }
+    </style>
+</head>
+<body>
+    <main class="scene">
+        <div id="envelope" class="envelope-wrapper" role="button" tabindex="0" aria-label="Abrir sobre de carta">
+            <div class="envelope-shadow"></div>
+            <div class="envelope-back"></div>
+            <article class="letter" id="letterPaper">
+                <div class="letter-content">
+                    <div class="flex items-center justify-center gap-2 mb-3 opacity-60">
+                        <span class="h-px w-8 bg-[#c8b8a2]"></span>
+                        <svg class="w-3.5 h-3.5 text-[#9e3a3a]" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                        <span class="h-px w-8 bg-[#c8b8a2]"></span>
+                    </div>
+                    <h1 id="displayTitle" class="font-display text-xl sm:text-2xl text-center text-[#3d332c] font-semibold mb-4 leading-snug">
+                        Para alguien muy especial
+                    </h1>
+                    <div id="displayBody" class="text-sm sm:text-[15px] leading-relaxed text-[#4f4339] whitespace-pre-line flex-grow text-left space-y-3">
+Buenas noches, de verdad muchas gracias por su bonito mensaje. Se lo agradezco muchísimo pero no me lo merezco.
+Soy un muchacho sumamente difícil e inestable, es por eso que lo mejor es que me quede solo, usted es muy bonita, cariñosa, atenta, amable, respetuosa, comprensiva, educada, fuerte, especial, radiante, encantadora y la infinidad de palabras bonitas que existen para describir la excelente chica que es usted...
+
+De verdad te quiero mucho Fabi, para mi es una niñita pero no es justo que su nuevo año se vea envuelto en problemas de inmadurez y arrogancia de mi parte.
+
+Le debo una explicación... deje de hablarle porque la tristeza e impotencia me ganaron, la distancia y  con el poco tiempo que habia para estos dias tan bonitos todo se complico, yo sé que no es su culpa ni de nadie, son cosas del destino que controla los tiempos de cada uno y la ilusión que estuve pensando se vino abajo y no deseo actuar por mensajes como si estuviese feliz cuando no lo estoy completamente. 
+Espero que comprenda que, no es usted, soy yo el problema.
+
+Le respondo porque al final de todo, usted está en mi corazón y la chispa sigue viva aunque yo sé que no merezco una niñita tan cariñosa como lo es usted.
+
+Le agradezco mucho estos dos meses que compartimos, estoy completamente seguro que conocerla fue lo mejor que me paso en este año, aunque fue un tiempo cortito es algo que me quedará por siempre en mi corazón por lo especial y unica que fue conmigo.
+
+Le deseo una muy feliz navidad 🎄 junto a su pequeño y a las personas que aprecia. Que está noche esté llena de bendiciones y la pase muy bien✨️!
+Que dios me la proteja siempre, que me le sane su corazoncito y siempre me le de ese ánimo tan bonito que la caracteriza ♡
+
+En mi mundo, usted jamás será olvidada, eso se lo prometo... mi corazón 👑
+Perdón por todo esto.
+
+Feliz navidad 🎄🌟🤍
+                    </div>
+                    <div class="mt-6 pt-3 border-t border-[#efe7dc] text-right">
+                        <p class="text-xs uppercase tracking-widest text-[#8c7a6b] mb-1">Con mucho cariño,</p>
+                        <p id="displaySignature" class="font-script text-2xl sm:text-3xl text-[#9e3a3a]">
+                            Jeffrey Ramos Chavarria
+                        </p>
+                    </div>
+                </div>
+            </article>
+            <div class="envelope-front">
+                <div class="flap-left"></div>
+                <div class="flap-right"></div>
+                <div class="flap-bottom"></div>
+            </div>
+            <div class="flap-top"></div>
+            <div class="envelope-label">
+                <span class="text-[11px] uppercase tracking-[0.2em] text-[#857260] block">Para</span>
+                <span id="displayRecipient" class="font-script text-xl sm:text-2xl text-[#4a3e34]">Fabiola, con cariño</span>
+            </div>
+            <div id="waxSeal" class="wax-seal" aria-label="Romper sello y abrir carta">
+                <svg class="w-6 h-6 text-[#f5dcdc]/90 drop-shadow-sm" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+            </div>
+        </div>
+        <div id="hintText" class="hint-text mt-10 text-center">
+            <p class="text-sm text-[#7a695b] tracking-wide mb-2">Tienes una carta esperando</p>
+            <button id="openBtn" class="px-5 py-2 rounded-full bg-[#9e3a3a] text-white text-xs uppercase tracking-widest font-medium shadow-sm hover:bg-[#842e2e] transition-colors cursor-pointer">
+                Abrir sobre
+            </button>
+        </div>
+        <div id="closeBtnContainer" class="close-btn-container close-btn-hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-30">
+            <button id="closeBtn" class="flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 backdrop-blur-sm border border-[#d8cab8] text-[#5c4e42] text-xs uppercase tracking-wider font-medium shadow-sm hover:bg-white hover:shadow transition-all cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                Volver a cerrar el sobre
+            </button>
+        </div>
+
+    </main>
+    <div id="editorModal" class="fixed inset-0 z-50 bg-[#2e2620]/40 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-[#fffdf9] border border-[#e0d4c3] rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-[#efe7dc] bg-[#faf5ee]">
+                <h2 class="font-display text-lg text-[#3d332c] font-semibold">Personalizar carta</h2>
+                <button id="closeEditorBtn" class="text-[#7a695b] hover:text-[#3d332c] p-1 rounded-lg transition-colors cursor-pointer" aria-label="Cerrar editor">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="editorForm" class="p-5 space-y-4">
+                <div>
+                    <label for="inputRecipient" class="block text-xs uppercase tracking-wider text-[#7a695b] font-medium mb-1">Destinatario (en el sobre)</label>
+                    <input type="text" id="inputRecipient" class="w-full px-3.5 py-2 rounded-lg border border-[#dfd3c3] bg-white text-sm text-[#3d332c] focus:outline-none focus:ring-2 focus:ring-[#9e3a3a]/30 focus:border-[#9e3a3a]" placeholder="Ej. María">
+                </div>
+
+                <div>
+                    <label for="inputTitle" class="block text-xs uppercase tracking-wider text-[#7a695b] font-medium mb-1">Título de la carta</label>
+                    <input type="text" id="inputTitle" class="w-full px-3.5 py-2 rounded-lg border border-[#dfd3c3] bg-white text-sm text-[#3d332c] focus:outline-none focus:ring-2 focus:ring-[#9e3a3a]/30 focus:border-[#9e3a3a]" placeholder="Ej. Feliz Navidad, mi amor">
+                </div>
+
+                <div>
+                    <label for="inputBody" class="block text-xs uppercase tracking-wider text-[#7a695b] font-medium mb-1">Mensaje</label>
+                    <textarea id="inputBody" rows="5" class="w-full px-3.5 py-2 rounded-lg border border-[#dfd3c3] bg-white text-sm text-[#3d332c] focus:outline-none focus:ring-2 focus:ring-[#9e3a3a]/30 focus:border-[#9e3a3a] resize-none" placeholder="Escribe tu mensaje aquí..."></textarea>
+                </div>
+
+                <div>
+                    <label for="inputSignature" class="block text-xs uppercase tracking-wider text-[#7a695b] font-medium mb-1">Firma</label>
+                    <input type="text" id="inputSignature" class="w-full px-3.5 py-2 rounded-lg border border-[#dfd3c3] bg-white text-sm text-[#3d332c] focus:outline-none focus:ring-2 focus:ring-[#9e3a3a]/30 focus:border-[#9e3a3a]" placeholder="Ej. Tu persona favorita">
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" id="cancelEditorBtn" class="px-4 py-2 rounded-lg text-xs font-medium text-[#6e5f53] hover:bg-[#f2ebe1] transition-colors cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-lg text-xs font-medium bg-[#9e3a3a] text-white hover:bg-[#842e2e] shadow-sm transition-colors cursor-pointer">
+                        Guardar cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const envelope = document.getElementById('envelope');
+        const openBtn = document.getElementById('openBtn');
+        const closeBtn = document.getElementById('closeBtn');
+        const hintText = document.getElementById('hintText');
+        const closeBtnContainer = document.getElementById('closeBtnContainer');
+
+        const openEditorBtn = document.getElementById('openEditorBtn');
+        const closeEditorBtn = document.getElementById('closeEditorBtn');
+        const cancelEditorBtn = document.getElementById('cancelEditorBtn');
+        const editorModal = document.getElementById('editorModal');
+        const editorForm = document.getElementById('editorForm');
+
+        const displayRecipient = document.getElementById('displayRecipient');
+        const displayTitle = document.getElementById('displayTitle');
+        const displayBody = document.getElementById('displayBody');
+        const displaySignature = document.getElementById('displaySignature');
+
+        const inputRecipient = document.getElementById('inputRecipient');
+        const inputTitle = document.getElementById('inputTitle');
+        const inputBody = document.getElementById('inputBody');
+        const inputSignature = document.getElementById('inputSignature');
+
+        let isOpen = false;
+    
+        function openEnvelope() {
+            if (isOpen) return;
+            isOpen = true;
+            envelope.classList.add('open');
+            hintText.classList.add('hint-hidden');
+            closeBtnContainer.classList.remove('close-btn-hidden');
+            spawnParticles();
+        }
+
+        function closeEnvelope(e) {
+            if (e) e.stopPropagation();
+            if (!isOpen) return;
+            isOpen = false;
+            envelope.classList.remove('open');
+            closeBtnContainer.classList.add('close-btn-hidden');
+            setTimeout(() => {
+                if (!isOpen) hintText.classList.remove('hint-hidden');
+            }, 600);
+        }
+
+        function spawnParticles() {
+            const rect = envelope.getBoundingClientRect();
+            const symbols = ['♥', '✦', '♡', '·'];
+            const colors = ['#9e3a3a', '#c97a7a', '#d4a373', '#b84a4a'];
+
+            for (let i = 0; i < 16; i++) {
+                setTimeout(() => {
+                    const p = document.createElement('span');
+                    p.className = 'particle';
+                    p.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                    p.style.color = colors[Math.floor(Math.random() * colors.length)];
+                    p.style.fontSize = (Math.random() * 12 + 10) + 'px';
+                    
+                    const startX = rect.left + rect.width * (0.2 + Math.random() * 0.6);
+                    const startY = rect.top + rect.height * (0.2 + Math.random() * 0.3);
+                    
+                    p.style.left = startX + 'px';
+                    p.style.top = startY + 'px';
+                    p.style.animationDuration = (Math.random() * 1.8 + 1.8) + 's';
+                    
+                    document.body.appendChild(p);
+                    setTimeout(() => p.remove(), 3800);
+                }, i * 75);
+            }
+        }
+
+        envelope.addEventListener('click', () => {
+            if (!isOpen) openEnvelope();
+        });
+
+        envelope.addEventListener('keydown', (e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && !isOpen) {
+                e.preventDefault();
+                openEnvelope();
+            }
+        });
+
+        openBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openEnvelope();
+        });
+
+        closeBtn.addEventListener('click', closeEnvelope);
+
+        function openEditor() {
+            inputRecipient.value = displayRecipient.textContent.trim();
+            inputTitle.value = displayTitle.textContent.trim();
+            inputBody.value = displayBody.textContent.trim();
+            inputSignature.value = displaySignature.textContent.trim();
+            editorModal.classList.remove('hidden');
+            editorModal.classList.add('flex');
+        }
+
+        function closeEditor() {
+            editorModal.classList.add('hidden');
+            editorModal.classList.remove('flex');
+        }
+
+        openEditorBtn.addEventListener('click', openEditor);
+        closeEditorBtn.addEventListener('click', closeEditor);
+        cancelEditorBtn.addEventListener('click', closeEditor);
+
+        editorModal.addEventListener('click', (e) => {
+            if (e.target === editorModal) closeEditor();
+        });
+
+        editorForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            displayRecipient.textContent = inputRecipient.value.trim() || 'Ti, con cariño';
+            displayTitle.textContent = inputTitle.value.trim() || 'Para alguien especial';
+            displayBody.textContent = inputBody.value.trim() || 'Gracias por estar en mi vida.';
+            displaySignature.textContent = inputSignature.value.trim() || 'Con cariño';
+            closeEditor();
+        });
+    </script>
+</body>
+</html>
